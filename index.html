@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Contexta">
+<title>Contexta — TOEIC Vocabulary in Context</title>
+<style>
+  :root{
+    --bg:#0f1320; --card:#1a2030; --card2:#222a3d; --txt:#eef2ff; --sub:#9aa6c4;
+    --accent:#4f8cff; --good:#34d399; --hard:#fb7185; --line:#2c3650; --warn:#fbbf24;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;height:100%;}
+  body{
+    background:var(--bg); color:var(--txt);
+    font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Helvetica Neue",sans-serif;
+    display:flex; flex-direction:column;
+    padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    overflow:hidden;
+  }
+  header{
+    padding:14px 16px 10px; display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+    border-bottom:1px solid var(--line);
+  }
+  header h1{font-size:19px;margin:0;font-weight:800;flex:1;letter-spacing:.4px;display:flex;flex-direction:column;line-height:1.15;}
+  header h1 .subtitle{font-size:9.5px;font-weight:600;color:var(--sub);letter-spacing:.5px;margin-top:3px;text-transform:uppercase;}
+  .stat{font-size:12px;color:var(--sub);}
+  select{
+    background:var(--card2); color:var(--txt); border:1px solid var(--line);
+    border-radius:10px; padding:7px 10px; font-size:13px;
+  }
+  main{flex:1; display:flex; flex-direction:column; justify-content:center; padding:18px; overflow-y:auto;}
+  .card{
+    background:var(--card); border:1px solid var(--line); border-radius:20px;
+    padding:24px 20px; box-shadow:0 8px 30px rgba(0,0,0,.35);
+  }
+  .progress-bar{height:5px;background:var(--card2);border-radius:3px;overflow:hidden;margin-bottom:18px;}
+  .progress-bar>div{height:100%;background:var(--accent);width:0;transition:width .3s;}
+  .sentence{font-size:21px;line-height:1.7;letter-spacing:.2px;}
+  .sentence .target{color:var(--accent);font-weight:700;border-bottom:2px dashed var(--accent);}
+  .sent-ja{margin-top:14px;font-size:14px;color:var(--sub);line-height:1.6;display:none;}
+  .reveal{margin-top:22px;border-top:1px solid var(--line);padding-top:18px;display:none;}
+  .word{font-size:26px;font-weight:800;}
+  .pos{font-size:12px;color:var(--warn);margin-left:8px;font-weight:600;}
+  .meaning{font-size:18px;margin-top:6px;color:var(--good);font-weight:600;}
+  .controls{display:flex;gap:10px;margin-top:18px;}
+  button{
+    flex:1; border:none; border-radius:14px; padding:15px 8px; font-size:15px; font-weight:700;
+    color:#fff; background:var(--accent); cursor:pointer; transition:transform .05s;
+  }
+  button:active{transform:scale(.97);}
+  .btn-show{background:var(--accent);}
+  .btn-hard{background:var(--hard);}
+  .btn-ok{background:var(--good);}
+  .hint{text-align:center;color:var(--sub);font-size:12px;margin-top:14px;}
+  .badge{display:inline-block;font-size:11px;padding:2px 8px;border-radius:20px;background:var(--card2);color:var(--sub);}
+  .badge.due{background:rgba(251,113,133,.15);color:var(--hard);}
+  footer{padding:8px 16px 12px;border-top:1px solid var(--line);display:flex;gap:14px;justify-content:center;}
+  footer a{color:var(--sub);font-size:12px;text-decoration:none;}
+  .speak{cursor:pointer;color:var(--accent);font-size:20px;margin-left:6px;}
+  #toast{position:fixed;left:50%;bottom:80px;transform:translateX(-50%);background:#000a;color:#fff;padding:8px 16px;border-radius:20px;font-size:13px;opacity:0;transition:opacity .3s;pointer-events:none;}
+
+  /* ===== Ver.2: 一覧リスト画面 ===== */
+  #listView{display:none;flex-direction:column;gap:0;padding:0;}
+  .list-toolbar{position:sticky;top:0;z-index:5;background:var(--bg);padding:4px 2px 12px;}
+  .search-wrap{position:relative;margin-bottom:10px;}
+  #searchInput{
+    width:100%;background:var(--card2);color:var(--txt);border:1px solid var(--line);
+    border-radius:12px;padding:11px 36px 11px 14px;font-size:15px;
+  }
+  #searchInput::placeholder{color:var(--sub);}
+  .search-clear{
+    position:absolute;right:8px;top:50%;transform:translateY(-50%);
+    background:none;border:none;color:var(--sub);font-size:18px;width:28px;padding:0;display:none;
+  }
+  .filter-chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px;-webkit-overflow-scrolling:touch;}
+  .chip{
+    flex:0 0 auto;background:var(--card2);color:var(--sub);border:1px solid var(--line);
+    border-radius:20px;padding:7px 14px;font-size:13px;font-weight:600;white-space:nowrap;cursor:pointer;width:auto;
+  }
+  .chip.active{background:var(--accent);color:#fff;border-color:var(--accent);}
+  .list-count{font-size:12px;color:var(--sub);padding:2px 4px 10px;}
+  .word-list{display:flex;flex-direction:column;gap:10px;padding-bottom:24px;}
+  .word-item{
+    background:var(--card);border:1px solid var(--line);border-radius:14px;
+    padding:14px 14px;cursor:pointer;
+  }
+  .wi-head{display:flex;align-items:center;gap:8px;}
+  .wi-main{flex:1;min-width:0;}
+  .wi-word{font-size:17px;font-weight:800;display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+  .wi-pos{font-size:11px;color:var(--warn);font-weight:600;}
+  .wi-meaning{font-size:14px;color:var(--good);margin-top:3px;font-weight:600;}
+  .wi-status{font-size:10px;padding:2px 8px;border-radius:20px;white-space:nowrap;font-weight:700;}
+  .st-new{background:var(--card2);color:var(--sub);}
+  .st-learning{background:rgba(79,140,255,.18);color:var(--accent);}
+  .st-mastered{background:rgba(52,211,153,.18);color:var(--good);}
+  .st-hard{background:rgba(251,113,133,.18);color:var(--hard);}
+  .wi-speak{flex:0 0 auto;background:none;border:none;color:var(--accent);font-size:20px;width:34px;padding:6px 0;}
+  .wi-rate{font-size:11px;margin-top:4px;font-weight:600;}
+  .rate-hi{color:var(--good);} .rate-mid{color:var(--warn);} .rate-lo{color:var(--hard);} .rate-none{color:var(--sub);}
+  .wi-ex{display:none;margin-top:12px;border-top:1px solid var(--line);padding-top:12px;}
+  .word-item.open .wi-ex{display:block;}
+  .ex-row{margin-bottom:12px;}
+  .ex-row:last-child{margin-bottom:0;}
+  .ex-en{font-size:14px;line-height:1.6;}
+  .ex-en .target{color:var(--accent);font-weight:700;}
+  .ex-ja{font-size:12.5px;color:var(--sub);line-height:1.55;margin-top:4px;}
+  .ex-speak{cursor:pointer;color:var(--accent);font-size:15px;margin-left:6px;}
+  .wi-tags{display:flex;gap:6px;align-items:center;margin-top:8px;flex-wrap:wrap;}
+  .wi-lv{font-size:10px;color:var(--sub);background:var(--card2);padding:2px 8px;border-radius:20px;}
+  .wi-del{font-size:11px;color:var(--hard);background:none;border:none;width:auto;padding:2px 6px;font-weight:600;}
+  .empty{text-align:center;color:var(--sub);font-size:14px;padding:40px 0;}
+  /* 練習から外すチェック */
+  .wi-exc{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:1px;width:auto;cursor:pointer;}
+  .wi-exc input{width:21px;height:21px;margin:0;accent-color:var(--accent);cursor:pointer;}
+  .wi-exc span{font-size:8.5px;color:var(--sub);line-height:1;white-space:nowrap;}
+  .word-item.excluded{opacity:.5;}
+  .word-item.excluded .wi-exc span{color:var(--accent);font-weight:700;}
+  .list-hint{font-size:11px;color:var(--sub);padding:0 4px 10px;line-height:1.5;}
+
+  /* 追加FAB */
+  #fabAdd{
+    position:fixed;right:18px;bottom:78px;width:54px;height:54px;border-radius:50%;
+    background:var(--accent);color:#fff;font-size:28px;font-weight:400;line-height:1;
+    box-shadow:0 6px 18px rgba(79,140,255,.5);display:none;align-items:center;justify-content:center;
+    padding:0;z-index:30;
+  }
+
+  /* 下部タブ */
+  .bottom-nav{
+    display:flex;border-top:1px solid var(--line);background:var(--card);
+  }
+  .bottom-nav button{
+    flex:1;background:none;border:none;border-radius:0;color:var(--sub);
+    font-size:11px;font-weight:600;padding:8px 0 10px;display:flex;flex-direction:column;
+    align-items:center;gap:3px;
+  }
+  .bottom-nav button .ico{font-size:20px;line-height:1;}
+  .bottom-nav button.active{color:var(--accent);}
+
+  /* 追加モーダル */
+  .modal-bg{
+    position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;
+    align-items:flex-end;justify-content:center;z-index:50;
+  }
+  .modal-bg.show{display:flex;}
+  .modal{
+    background:var(--card);width:100%;max-width:560px;border-radius:20px 20px 0 0;
+    border-top:1px solid var(--line);padding:20px 18px calc(20px + env(safe-area-inset-bottom));
+    max-height:90vh;overflow-y:auto;
+  }
+  .modal h2{font-size:17px;margin:0 0 16px;}
+  .field{margin-bottom:13px;}
+  .field label{display:block;font-size:12px;color:var(--sub);margin-bottom:5px;font-weight:600;}
+  .field input,.field select,.field textarea{
+    width:100%;background:var(--card2);color:var(--txt);border:1px solid var(--line);
+    border-radius:10px;padding:10px 12px;font-size:15px;font-family:inherit;
+  }
+  .field textarea{resize:vertical;min-height:54px;}
+  .field.row2{display:flex;gap:10px;}
+  .field.row2>div{flex:1;}
+  .modal-actions{display:flex;gap:10px;margin-top:8px;}
+  .btn-cancel{background:var(--card2);color:var(--txt);}
+  .modal .hint-sm{font-size:11px;color:var(--sub);margin-top:-6px;margin-bottom:10px;}
+  .word-gen-row{display:flex;gap:8px;}
+  .word-gen-row #fWord{flex:1;}
+  .gen-btn{flex:0 0 auto;width:auto;background:var(--warn);color:#1a1300;font-size:13px;padding:0 14px;border-radius:10px;font-weight:700;white-space:nowrap;}
+  .gen-btn:disabled{opacity:.55;}
+  .gen-status{font-size:11px;color:var(--sub);margin:6px 0 0;min-height:14px;}
+</style>
+</head>
+<body>
+<header>
+  <h1>📘 Contexta<span class="subtitle">TOEIC Vocabulary in Context</span></h1>
+  <select id="levelSel"></select>
+  <span class="stat" id="stat"></span>
+</header>
+
+<main>
+  <!-- ===== 練習画面 ===== -->
+  <div id="practiceView">
+    <div class="card" id="card">
+      <div class="progress-bar"><div id="pbar"></div></div>
+      <div style="margin-bottom:10px;">
+        <span class="badge" id="lvBadge"></span>
+        <span class="badge due" id="dueBadge" style="display:none;">復習</span>
+      </div>
+      <div class="sentence" id="sentence"></div>
+      <div class="sent-ja" id="sentJa"></div>
+
+      <div class="reveal" id="reveal">
+        <div><span class="word" id="word"></span><span class="pos" id="pos"></span>
+          <span class="speak" id="speakWord">🔊</span></div>
+        <div class="meaning" id="meaning"></div>
+      </div>
+
+      <div class="controls" id="controls">
+        <button class="btn-show" id="btnShow">意味を見る</button>
+      </div>
+      <div class="hint" id="hint">文章を読んで意味を推測 → タップで答え合わせ</div>
+    </div>
+  </div>
+
+  <!-- ===== 一覧リスト画面 ===== -->
+  <div id="listView">
+    <div class="list-toolbar">
+      <div class="search-wrap">
+        <input id="searchInput" type="search" placeholder="単語・意味で検索" autocomplete="off">
+        <button class="search-clear" id="searchClear">✕</button>
+      </div>
+      <div class="filter-chips" id="filterChips"></div>
+    </div>
+    <div class="list-count" id="listCount"></div>
+    <div class="list-hint">✓「除外」にチェックを入れると、覚えた語を練習の出題から外せます（チェックを外すと復活）。</div>
+    <div class="word-list" id="wordList"></div>
+  </div>
+</main>
+
+<footer id="practiceFooter">
+  <a id="resetBtn">進捗リセット</a>
+  <a id="shuffleBtn">シャッフル</a>
+  <a id="readSent">文章を読み上げ 🔊</a>
+</footer>
+
+<button id="fabAdd" aria-label="単語を追加">＋</button>
+
+<nav class="bottom-nav">
+  <button id="tabPractice" class="active"><span class="ico">🎴</span>練習</button>
+  <button id="tabList"><span class="ico">📋</span>一覧</button>
+</nav>
+
+<!-- 追加モーダル -->
+<div class="modal-bg" id="addModal">
+  <div class="modal">
+    <h2 id="modalTitle">単語・熟語を追加</h2>
+    <div class="field">
+      <label>単語・熟語（英語）<span style="color:var(--hard)">*</span></label>
+      <div class="word-gen-row">
+        <input id="fWord" type="text" placeholder="例: implement">
+        <button type="button" id="genBtn" class="gen-btn">✨ 自動生成</button>
+      </div>
+      <p class="gen-status" id="genStatus">英語を入力すると、和訳・品詞・例文を自動で下書きします（後から編集可）。</p>
+    </div>
+    <div class="field">
+      <label>意味（日本語）<span style="color:var(--hard)">*</span></label>
+      <input id="fMeaning" type="text" placeholder="例: 〜を実行する">
+    </div>
+    <div class="field row2">
+      <div>
+        <label>品詞</label>
+        <select id="fPos">
+          <option value="名">名</option><option value="動">動</option>
+          <option value="形">形</option><option value="副">副</option>
+          <option value="熟">熟</option><option value="前">前</option>
+          <option value="接">接</option><option value="">（なし）</option>
+        </select>
+      </div>
+      <div>
+        <label>レベル</label>
+        <select id="fLevel"></select>
+      </div>
+    </div>
+    <div class="field">
+      <label>例文（英語）任意</label>
+      <textarea id="fExEn" placeholder="例: We need to implement the new policy soon."></textarea>
+    </div>
+    <div class="field">
+      <label>例文の訳（日本語）任意</label>
+      <textarea id="fExJa" placeholder="例: 私たちはすぐに新しい方針を実行する必要がある。"></textarea>
+    </div>
+    <p class="hint-sm">例文を入れると、練習画面でも出題されます。</p>
+    <div class="modal-actions">
+      <button class="btn-cancel" id="addCancel">キャンセル</button>
+      <button class="btn-ok" id="addSave">保存</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script src="words-data.js"></script>
+<script>
+/* ---------- 状態管理（localStorage で SRS と進捗を保持） ---------- */
+const STORE_KEY = "toeic_srs_v1";
+const CUSTOM_KEY = "toeic_custom_words_v1";
+let store = JSON.parse(localStorage.getItem(STORE_KEY) || "{}");
+function save(){ localStorage.setItem(STORE_KEY, JSON.stringify(store)); }
+
+/* ---------- ユーザー追加の単語・熟語を読み込んで WORDS に統合 ---------- */
+let customWords = JSON.parse(localStorage.getItem(CUSTOM_KEY) || "[]");
+function saveCustom(){ localStorage.setItem(CUSTOM_KEY, JSON.stringify(customWords)); }
+customWords.forEach(w=>{ w.custom = true; WORDS.push(w); });
+
+/* ---------- 練習から外す（除外）語の管理 ---------- */
+const EXCLUDED_KEY = "toeic_excluded_v1";
+let excluded = JSON.parse(localStorage.getItem(EXCLUDED_KEY) || "{}");
+function saveExcluded(){ localStorage.setItem(EXCLUDED_KEY, JSON.stringify(excluded)); }
+function isExcluded(w){ return !!excluded[wid(w)]; }
+
+let sessionCounter = 0;
+let queue = [];
+let current = null;
+let currentLevel = "all";
+
+function wid(w){ return w.level + "|" + w.word; }
+function rec(w){
+  const id = wid(w);
+  if(!store[id]) store[id] = {interval:0, due:0, seen:0, correct:0};
+  return store[id];
+}
+
+let levels = [...new Set(WORDS.map(w=>w.level))];
+const levelSel = document.getElementById("levelSel");
+function fillLevelSelect(){
+  levels = [...new Set(WORDS.map(w=>w.level))];
+  levelSel.innerHTML = `<option value="all">全レベル</option>` +
+    levels.map(l=>`<option value="${l}">${l}</option>`).join("");
+  levelSel.value = currentLevel;
+}
+fillLevelSelect();
+levelSel.onchange = ()=>{ currentLevel = levelSel.value; buildQueue(); next(); };
+
+function pool(){
+  return WORDS.filter(w=> (currentLevel==="all" || w.level===currentLevel) && !isExcluded(w));
+}
+function buildQueue(){
+  const p = pool();
+  const due = [], fresh = [];
+  p.forEach(w=>{
+    const r = rec(w);
+    if(r.seen>0 && r.due<=sessionCounter) due.push(w);
+    else fresh.push(w);
+  });
+  shuffle(due); shuffle(fresh);
+  queue = [...due, ...fresh];
+}
+function shuffle(a){ for(let i=a.length-1;i>0;i--){const j=(Math.random()*(i+1))|0;[a[i],a[j]]=[a[j],a[i]];} }
+
+function pickSentence(w){
+  const list = w.ex && w.ex.length ? w.ex : [{en:w.word, ja:w.meaning}];
+  return list[(Math.random()*list.length)|0];
+}
+function highlight(en, target){
+  const safe = target.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+  const re = new RegExp("\\b("+safe+"[a-z]*)\\b","i");
+  if(re.test(en)) return en.replace(re,'<span class="target">$1</span>');
+  return en + ' <span class="target">('+target+')</span>';
+}
+let curSent = null;
+function render(w){
+  current = w;
+  const r = rec(w);
+  curSent = pickSentence(w);
+  document.getElementById("lvBadge").textContent = w.level;
+  const dueBadge = document.getElementById("dueBadge");
+  dueBadge.style.display = (r.seen>0 && r.due<=sessionCounter) ? "inline-block":"none";
+  document.getElementById("sentence").innerHTML = highlight(curSent.en, w.word);
+  const ja = document.getElementById("sentJa");
+  ja.textContent = curSent.ja; ja.style.display="none";
+  document.getElementById("word").textContent = w.word;
+  document.getElementById("pos").textContent = w.pos ? "["+w.pos+"]" : "";
+  document.getElementById("meaning").textContent = w.meaning;
+  document.getElementById("reveal").style.display="none";
+  document.getElementById("controls").innerHTML = '<button class="btn-show" id="btnShow">意味を見る</button>';
+  document.getElementById("btnShow").onclick = showAnswer;
+  document.getElementById("hint").textContent = "文章を読んで意味を推測 → タップで答え合わせ";
+  updateStat();
+}
+function showAnswer(){
+  document.getElementById("reveal").style.display="block";
+  document.getElementById("sentJa").style.display="block";
+  document.getElementById("controls").innerHTML =
+    '<button class="btn-hard" id="btnHard">😣 苦手（また出す）</button>'+
+    '<button class="btn-ok" id="btnOk">😀 覚えた</button>';
+  document.getElementById("btnHard").onclick = ()=>grade(false);
+  document.getElementById("btnOk").onclick = ()=>grade(true);
+  document.getElementById("hint").textContent = "正直に選ぶほど復習が最適化されます";
+  document.getElementById("speakWord").onclick = ()=>speak(current.word,"en-US");
+}
+function grade(ok){
+  const r = rec(current);
+  r.seen++; sessionCounter++;
+  if(ok){ r.correct++; r.interval = r.interval<1 ? 4 : Math.min(r.interval*2, 64); }
+  else { r.interval = 1; }
+  r.due = sessionCounter + r.interval;
+  save(); next();
+}
+function renderEmpty(){
+  current = null; curSent = null;
+  document.getElementById("lvBadge").textContent = currentLevel==="all" ? "" : currentLevel;
+  document.getElementById("dueBadge").style.display = "none";
+  document.getElementById("sentence").innerHTML =
+    "このレベルに練習できる語がありません。<br>リストでチェックを外して練習に戻すか、レベルを変更してください。";
+  document.getElementById("sentJa").style.display = "none";
+  document.getElementById("reveal").style.display = "none";
+  document.getElementById("controls").innerHTML = "";
+  document.getElementById("hint").textContent = "";
+  updateStat();
+}
+function next(){
+  const p = pool();
+  if(!p.length){ renderEmpty(); return; }
+  const dueNow = p.filter(w=>{const r=rec(w); return r.seen>0 && r.due<=sessionCounter;});
+  let w = null, guard = 0;
+  while(guard++ < 8){
+    if(dueNow.length && Math.random()<0.6){ w = dueNow[(Math.random()*dueNow.length)|0]; }
+    else { if(!queue.length) buildQueue(); w = queue.shift(); }
+    // 除外・レベル外の語はスキップ（途中で除外された語が残っている場合の保険）
+    if(w && !isExcluded(w) && (currentLevel==="all" || w.level===currentLevel)) break;
+    w = null;
+  }
+  if(!w){ renderEmpty(); return; }
+  render(w);
+}
+
+function updateStat(){
+  const p = pool();
+  const seen = p.filter(w=>rec(w).seen>0).length;
+  const mastered = p.filter(w=>rec(w).interval>=16).length;
+  document.getElementById("stat").textContent = `習得 ${mastered} / 学習 ${seen} / 全 ${p.length}`;
+  document.getElementById("pbar").style.width = (p.length? (mastered/p.length*100):0)+"%";
+}
+
+/* 読み上げ音声：Samantha（en-US）を既定で使用。無ければ高品質な英語音声にフォールバック。
+   速度はVer.1と同じ0.95。 */
+let voiceList = [];
+function cacheVoices(){
+  let vs = [];
+  try{ vs = window.speechSynthesis.getVoices() || []; }catch(e){}
+  if(vs.length) voiceList = vs;            // 空のときは既存リストを保持
+}
+cacheVoices();
+if(typeof window.speechSynthesis !== "undefined"){
+  window.speechSynthesis.onvoiceschanged = cacheVoices;
+}
+function pickVoice(){
+  let vs = [];
+  try{ vs = window.speechSynthesis.getVoices() || []; }catch(e){}
+  if(!vs.length) vs = voiceList;
+  return vs.find(v=>/samantha/i.test(v.name)) ||
+         vs.find(v=>v.lang==="en-US" && !/compact|eSpeak|espeak/i.test(v.name)) ||
+         vs.find(v=>/^en/i.test(v.lang) && !/compact|eSpeak|espeak/i.test(v.name)) ||
+         vs.find(v=>/^en/i.test(v.lang)) || null;
+}
+function speak(text, lang){
+  try{
+    const synth = window.speechSynthesis;
+    const v = pickVoice();
+    const build = ()=>{
+      const u = new SpeechSynthesisUtterance(text);
+      if(v){ u.voice = v; u.lang = v.lang; }
+      else { u.lang = lang || "en-US"; }
+      u.rate = 0.95; u.pitch = 1.0;
+      return u;
+    };
+    // Chromeのバグ対策：cancel()の直後は声が既定にリセットされるため、
+    // 再生中でなければ cancel() を呼ばない（普通の連続タップでは発症しない）
+    if(synth.speaking || synth.pending){
+      synth.cancel();
+      setTimeout(()=>{ try{ synth.speak(build()); }catch(e){} }, 200);
+    }else{
+      synth.speak(build());
+    }
+  }catch(e){ toast("この端末は音声に対応していません"); }
+}
+document.getElementById("readSent").onclick = ()=>{ if(curSent) speak(curSent.en,"en-US"); };
+
+document.getElementById("shuffleBtn").onclick = ()=>{ buildQueue(); next(); toast("シャッフルしました"); };
+document.getElementById("resetBtn").onclick = ()=>{
+  if(confirm("学習の進捗・苦手度をすべてリセットしますか？")){
+    store={}; save(); sessionCounter=0; buildQueue(); next(); toast("リセットしました");
+    if(currentView==="list") renderList();
+  }
+};
+
+let toastTimer;
+function toast(msg){
+  const t=document.getElementById("toast"); t.textContent=msg; t.style.opacity=1;
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.style.opacity=0,1600);
+}
+
+document.getElementById("sentence").onclick = ()=>{ if(document.getElementById("reveal").style.display!=="block") showAnswer(); };
+
+/* ===================================================================== */
+/* ===== Ver.2: 一覧リスト画面 ========================================= */
+/* ===================================================================== */
+let currentView = "practice";          // practice | list
+let listLevel = "all";                 // リスト専用のレベル絞り込み
+let listQuery = "";
+
+const practiceView = document.getElementById("practiceView");
+const listView = document.getElementById("listView");
+const practiceFooter = document.getElementById("practiceFooter");
+const mainEl = document.querySelector("main");
+const fabAdd = document.getElementById("fabAdd");
+const tabPractice = document.getElementById("tabPractice");
+const tabList = document.getElementById("tabList");
+
+function showView(v){
+  currentView = v;
+  const isList = v==="list";
+  practiceView.style.display = isList ? "none" : "block";
+  listView.style.display     = isList ? "flex" : "none";
+  practiceFooter.style.display= isList ? "none" : "flex";
+  fabAdd.style.display        = isList ? "flex" : "none";
+  tabPractice.classList.toggle("active", !isList);
+  tabList.classList.toggle("active", isList);
+  // 練習画面は中央寄せ、リストは上寄せ
+  mainEl.style.justifyContent = isList ? "flex-start" : "center";
+  mainEl.scrollTop = 0;
+  if(isList){ buildFilterChips(); renderList(); }
+}
+tabPractice.onclick = ()=>showView("practice");
+tabList.onclick = ()=>showView("list");
+
+/* --- レベル絞り込みチップ --- */
+function buildFilterChips(){
+  const box = document.getElementById("filterChips");
+  const opts = ["all", ...levels];
+  box.innerHTML = opts.map(l=>{
+    const label = l==="all" ? "すべて" : l;
+    return `<button class="chip ${l===listLevel?'active':''}" data-lv="${l}">${label}</button>`;
+  }).join("");
+  box.querySelectorAll(".chip").forEach(c=>{
+    c.onclick = ()=>{ listLevel = c.dataset.lv; buildFilterChips(); renderList(); };
+  });
+}
+
+/* --- 習得状況の判定 --- */
+function statusOf(w){
+  const r = rec(w);
+  if(r.seen===0) return {cls:"st-new", label:"未学習"};
+  if(r.interval>=16) return {cls:"st-mastered", label:"習得済み"};
+  if(r.interval<=1)  return {cls:"st-hard", label:"苦手"};
+  return {cls:"st-learning", label:"学習中"};
+}
+
+function esc(s){ return (s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+
+/* --- 正解率 --- */
+function rateInfo(w){
+  const r = rec(w);
+  if(!r.seen) return {txt:"正解率 —", cls:"rate-none"};
+  const pct = Math.round(r.correct / r.seen * 100);
+  const cls = pct>=80 ? "rate-hi" : (pct>=50 ? "rate-mid" : "rate-lo");
+  return {txt:`正解率 ${pct}%（${r.correct}/${r.seen}）`, cls};
+}
+
+function renderList(){
+  const wl = document.getElementById("wordList");
+  const q = listQuery.trim().toLowerCase();
+  let items = WORDS.filter(w=> listLevel==="all" || w.level===listLevel);
+  if(q){
+    items = items.filter(w=>
+      w.word.toLowerCase().includes(q) ||
+      (w.meaning||"").toLowerCase().includes(q)
+    );
+  }
+  document.getElementById("listCount").textContent = `${items.length} 件`;
+
+  if(!items.length){
+    wl.innerHTML = `<div class="empty">該当する単語・熟語が見つかりません。</div>`;
+    return;
+  }
+
+  wl.innerHTML = items.map((w)=>{
+    const idx = WORDS.indexOf(w);
+    const st = statusOf(w);
+    const exHtml = (w.ex&&w.ex.length ? w.ex : [{en:w.word,ja:w.meaning}]).map(e=>
+      `<div class="ex-row">
+         <div class="ex-en">${highlight(esc(e.en), w.word)}<span class="ex-speak" data-en="${esc(e.en)}">🔊</span></div>
+         <div class="ex-ja">${esc(e.ja||"")}</div>
+       </div>`).join("");
+    const delBtn = w.custom ? `<button class="wi-del" data-del="${idx}">🗑 削除</button>` : "";
+    const exc = isExcluded(w);
+    const ri = rateInfo(w);
+    return `<div class="word-item ${exc?'excluded':''}" data-idx="${idx}">
+      <div class="wi-head">
+        <div class="wi-main">
+          <div class="wi-word">${esc(w.word)} ${w.pos?`<span class="wi-pos">[${esc(w.pos)}]</span>`:""}</div>
+          <div class="wi-meaning">${esc(w.meaning)}</div>
+          <div class="wi-rate ${ri.cls}">${ri.txt}</div>
+        </div>
+        <span class="wi-status ${st.cls}">${st.label}</span>
+        <button class="wi-speak" data-word="${esc(w.word)}">🔊</button>
+        <label class="wi-exc" title="練習から外す">
+          <input type="checkbox" class="exc-cb" data-idx="${idx}" ${exc?'checked':''}>
+          <span>除外</span>
+        </label>
+      </div>
+      <div class="wi-ex">
+        ${exHtml}
+        <div class="wi-tags"><span class="wi-lv">${esc(w.level)}</span>${delBtn}</div>
+      </div>
+    </div>`;
+  }).join("");
+
+  // 行タップで例文の展開/折りたたみ
+  wl.querySelectorAll(".word-item").forEach(item=>{
+    item.addEventListener("click",(e)=>{
+      if(e.target.closest(".wi-speak")||e.target.closest(".ex-speak")||e.target.closest(".wi-del")||e.target.closest(".wi-exc")) return;
+      item.classList.toggle("open");
+    });
+  });
+  // 「除外」チェックで練習対象から外す/戻す
+  wl.querySelectorAll(".exc-cb").forEach(cb=>{
+    cb.onclick = (e)=>e.stopPropagation();
+    cb.onchange = (e)=>{
+      e.stopPropagation();
+      toggleExclude(parseInt(cb.dataset.idx,10), cb.checked);
+    };
+  });
+  // 単語の発音
+  wl.querySelectorAll(".wi-speak").forEach(b=>{
+    b.onclick = (e)=>{ e.stopPropagation(); speak(b.dataset.word,"en-US"); };
+  });
+  // 例文の発音
+  wl.querySelectorAll(".ex-speak").forEach(b=>{
+    b.onclick = (e)=>{ e.stopPropagation(); speak(b.dataset.en,"en-US"); };
+  });
+  // カスタム語の削除
+  wl.querySelectorAll(".wi-del").forEach(b=>{
+    b.onclick = (e)=>{ e.stopPropagation(); deleteCustom(parseInt(b.dataset.del,10)); };
+  });
+}
+
+/* --- 検索 --- */
+const searchInput = document.getElementById("searchInput");
+const searchClear = document.getElementById("searchClear");
+searchInput.addEventListener("input", ()=>{
+  listQuery = searchInput.value;
+  searchClear.style.display = listQuery ? "block" : "none";
+  renderList();
+});
+searchClear.onclick = ()=>{ searchInput.value=""; listQuery=""; searchClear.style.display="none"; renderList(); searchInput.focus(); };
+
+/* ===== 単語・熟語の任意追加 ===== */
+const addModal = document.getElementById("addModal");
+function openAddModal(){
+  // レベル選択肢を最新化
+  const fLevel = document.getElementById("fLevel");
+  const hasMyWords = levels.includes("マイ単語");
+  fLevel.innerHTML = levels.map(l=>`<option value="${l}">${l}</option>`).join("")
+    + (hasMyWords ? "" : `<option value="マイ単語">マイ単語</option>`);
+  fLevel.value = "マイ単語";              // 既定は常に「マイ単語」
+  document.getElementById("fWord").value="";
+  document.getElementById("fMeaning").value="";
+  document.getElementById("fPos").value="熟";
+  document.getElementById("fExEn").value="";
+  document.getElementById("fExJa").value="";
+  document.getElementById("genStatus").textContent="英語を入力すると、和訳・品詞・例文を自動で下書きします（後から編集可）。";
+  document.getElementById("genStatus").style.color="var(--sub)";
+  lastGenWord="";
+  addModal.classList.add("show");
+  setTimeout(()=>document.getElementById("fWord").focus(),50);
+}
+fabAdd.onclick = openAddModal;
+document.getElementById("addCancel").onclick = ()=>addModal.classList.remove("show");
+addModal.addEventListener("click",(e)=>{ if(e.target===addModal) addModal.classList.remove("show"); });
+
+/* ===== 英語から和訳・品詞・例文を自動生成（無料API・後から編集可） ===== */
+const genBtn = document.getElementById("genBtn");
+const genStatus = document.getElementById("genStatus");
+let genLoading = false, lastGenWord = "";
+
+function setGenStatus(msg, isErr){
+  genStatus.textContent = msg;
+  genStatus.style.color = isErr ? "var(--hard)" : "var(--sub)";
+}
+const POS_MAP = {noun:"名",verb:"動",adjective:"形",adverb:"副",preposition:"前",conjunction:"接",pronoun:"名",determiner:"形",interjection:"",exclamation:""};
+
+async function translateEnToJa(text){
+  const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=en|ja`;
+  const r = await fetch(url);
+  if(!r.ok) throw new Error("translate");
+  const j = await r.json();
+  return (j && j.responseData && j.responseData.translatedText) ? j.responseData.translatedText : "";
+}
+async function lookupDictionary(word){
+  // 単語のみ対応（多語句は熟語扱いでスキップ）
+  try{
+    const r = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(word)}`);
+    if(!r.ok) return {pos:"", exEn:""};
+    const d = await r.json();
+    let pos = "", exEn = "";
+    if(Array.isArray(d)){
+      for(const entry of d){              // 全エントリ・全語義を走査
+        for(const m of (entry.meanings||[])){
+          if(!pos){ const p = POS_MAP[m.partOfSpeech]; if(p) pos = p; }
+          if(!exEn){ const def = (m.definitions||[]).find(df=>df.example); if(def) exEn = def.example; }
+          if(pos && exEn) break;
+        }
+        if(pos && exEn) break;
+      }
+    }
+    return {pos, exEn};
+  }catch(e){ return {pos:"", exEn:""}; }
+}
+
+/* 辞書が使えない/ヒットしない場合に語尾から品詞を推定（必ず何か選ぶ） */
+function guessPos(word){
+  const w = (word||"").trim().toLowerCase();
+  if(!w) return "";
+  if(/\s/.test(w)) return "熟";
+  if(/ly$/.test(w)) return "副";
+  if(/(ize|ise|ify|ate)$/.test(w)) return "動";
+  if(/(tion|sion|ment|ness|ity|ship|ance|ence|ism|age|ure)$/.test(w)) return "名"; // 強い名詞語尾を先に
+  if(/(ous|ful|ive|able|ible|ical|ic|al|ish|less|ent|ant)$/.test(w)) return "形";
+  if(/(er|or|ist|ty)$/.test(w)) return "名";
+  return "名"; // 単語なら名詞を既定に
+}
+
+async function autoGenerate(force){
+  const word = document.getElementById("fWord").value.trim();
+  if(!word){ if(force) setGenStatus("先に英単語・熟語を入力してください", true); return; }
+  if(genLoading) return;
+  // 自動トリガー時、同じ語の二重実行は防ぐ
+  if(!force && word===lastGenWord) return;
+  lastGenWord = word;
+  genLoading = true; genBtn.disabled = true;
+  setGenStatus("⏳ 生成中…");
+  const isPhrase = /\s/.test(word);
+  try{
+    let pos = isPhrase ? "熟" : "";
+    let exEn = "";
+    if(!isPhrase){
+      const dic = await lookupDictionary(word);
+      pos = dic.pos; exEn = dic.exEn;
+    }
+    if(!pos) pos = guessPos(word);   // 辞書が空でも語尾から推定して必ず選ぶ
+    let ja = "";
+    try{ ja = await translateEnToJa(word); }catch(e){}
+    let exJa = "";
+    if(exEn){ try{ exJa = await translateEnToJa(exEn); }catch(e){} }
+
+    if(ja) document.getElementById("fMeaning").value = ja;
+    if(pos) document.getElementById("fPos").value = pos;
+    if(exEn) document.getElementById("fExEn").value = exEn;
+    if(exJa) document.getElementById("fExJa").value = exJa;
+
+    if(ja){
+      setGenStatus("✅ 下書きを生成しました。内容を確認・編集してください。");
+    }else if(pos){
+      setGenStatus("品詞は推定しました。和訳が取得できなかったので入力してください。", true);
+    }else{
+      setGenStatus("自動生成できませんでした。手入力してください。", true);
+    }
+  }catch(e){
+    setGenStatus("⚠️ 自動生成に失敗しました（オフラインの可能性）。手入力してください。", true);
+  }finally{
+    genLoading = false; genBtn.disabled = false;
+  }
+}
+genBtn.onclick = ()=>autoGenerate(true);
+// 英語を入力して欄を離れたら自動で下書き生成
+document.getElementById("fWord").addEventListener("blur", ()=>autoGenerate(false));
+
+document.getElementById("addSave").onclick = ()=>{
+  const word = document.getElementById("fWord").value.trim();
+  const meaning = document.getElementById("fMeaning").value.trim();
+  if(!word || !meaning){ toast("単語と意味は必須です"); return; }
+  const pos = document.getElementById("fPos").value;
+  const level = document.getElementById("fLevel").value || "マイ単語";
+  const exEn = document.getElementById("fExEn").value.trim();
+  const exJa = document.getElementById("fExJa").value.trim();
+  const ex = exEn ? [{en:exEn, ja:exJa}] : [];
+  const newWord = {word, meaning, pos, level, ex, custom:true};
+
+  // 重複チェック（同レベル同綴り）
+  if(WORDS.some(w=>w.level===level && w.word.toLowerCase()===word.toLowerCase())){
+    toast("同じレベルに同じ語が既にあります"); return;
+  }
+  customWords.push(newWord);
+  saveCustom();
+  WORDS.push(newWord);
+  fillLevelSelect();
+  buildQueue();
+  addModal.classList.remove("show");
+  // 追加した語のレベルに絞って表示
+  listLevel = level;
+  buildFilterChips();
+  renderList();
+  updateStat();
+  toast("追加しました");
+};
+
+function toggleExclude(idx, checked){
+  const w = WORDS[idx];
+  if(!w) return;
+  const id = wid(w);
+  if(checked) excluded[id] = true;
+  else delete excluded[id];
+  saveExcluded();
+  // 見た目を更新
+  const item = document.querySelector(`.word-item[data-idx="${idx}"]`);
+  if(item) item.classList.toggle("excluded", checked);
+  // 出題キューと進捗表示を更新
+  buildQueue();
+  updateStat();
+  toast(checked ? "練習から外しました" : "練習に戻しました");
+}
+
+function deleteCustom(idx){
+  const w = WORDS[idx];
+  if(!w || !w.custom) return;
+  if(!confirm(`「${w.word}」を削除しますか？`)) return;
+  // customWords から該当を除去
+  customWords = customWords.filter(c=> !(c.word===w.word && c.level===w.level));
+  saveCustom();
+  // WORDS から除去
+  WORDS.splice(idx,1);
+  // 進捗レコード・除外情報も削除
+  delete store[wid(w)]; save();
+  delete excluded[wid(w)]; saveExcluded();
+  fillLevelSelect();
+  buildQueue();
+  buildFilterChips();
+  renderList();
+  updateStat();
+  toast("削除しました");
+}
+
+/* ---------- 起動 ---------- */
+buildQueue(); next();
+showView("practice");
+</script>
+</body>
+</html>

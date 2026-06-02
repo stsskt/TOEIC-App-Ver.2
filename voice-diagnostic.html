@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Contexta Voice Diagnostic</title>
+<style>
+  body{
+    margin:0;padding:20px;background:#0f1320;color:#eef2ff;
+    font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Helvetica Neue",sans-serif;
+    line-height:1.6;
+  }
+  h1{font-size:20px;margin:0 0 12px;}
+  section{background:#1a2030;border:1px solid #2c3650;border-radius:14px;padding:16px;margin:14px 0;}
+  button{
+    border:none;border-radius:12px;background:#4f8cff;color:white;
+    padding:12px 14px;font-weight:700;margin:6px 6px 6px 0;
+  }
+  .sub{color:#9aa6c4;font-size:13px;}
+  .name{font-weight:800;color:#34d399;}
+  pre{
+    white-space:pre-wrap;background:#222a3d;border-radius:10px;
+    padding:12px;font-size:12px;overflow:auto;
+  }
+</style>
+</head>
+<body>
+<h1>Contexta 読み上げ音声 診断</h1>
+<p class="sub">修正前Ver.2の音声選択ロジックが、端末上でどの声を選ぶかを確認します。</p>
+
+<section>
+  <div>ブラウザ/OSの既定音声: <span class="name" id="defaultVoice">確認中...</span></div>
+  <div>修正前Ver.2が選ぶ音声: <span class="name" id="oldVoice">確認中...</span></div>
+  <button id="playDefault">既定音声を再生</button>
+  <button id="playOld">修正前Ver.2の音声を再生</button>
+  <button id="refresh">再読み込み</button>
+  <p class="sub">同じ英文で聞き比べます: This is a test of the selected voice.</p>
+</section>
+
+<section>
+  <h2 style="font-size:16px;margin:0 0 8px;">検出された音声一覧</h2>
+  <pre id="voices"></pre>
+</section>
+
+<script>
+const sample = "This is a test of the selected voice.";
+let voices = [];
+let oldPick = null;
+
+function oldPickVoice(vs){
+  return vs.find(v=>/Google US English/i.test(v.name)) ||
+    vs.find(v=>v.lang==="en-US" && /Google/i.test(v.name)) ||
+    vs.find(v=>/Google/i.test(v.name) && /^en/i.test(v.lang)) ||
+    vs.find(v=>/^en[-_]?US$/i.test(v.lang) && !/compact|eSpeak|espeak/i.test(v.name)) ||
+    vs.find(v=>/^en/i.test(v.lang) && !/compact|eSpeak|espeak/i.test(v.name)) ||
+    vs.find(v=>/^en/i.test(v.lang)) || null;
+}
+
+function label(v){
+  if(!v) return "指定なし（ブラウザ/OS任せ）";
+  return `${v.name} / ${v.lang} / ${v.voiceURI}${v.default ? " / default" : ""}`;
+}
+
+function render(){
+  voices = window.speechSynthesis.getVoices() || [];
+  oldPick = oldPickVoice(voices);
+  const defaults = voices.filter(v=>v.default);
+  document.getElementById("defaultVoice").textContent = defaults.length ? defaults.map(label).join(" / ") : "指定なし（ブラウザ/OS任せ）";
+  document.getElementById("oldVoice").textContent = label(oldPick);
+  document.getElementById("voices").textContent = voices.map((v,i)=>
+    `${i+1}. ${label(v)}${v.localService ? " / local" : " / remote"}`
+  ).join("\n") || "音声一覧がまだ取得できていません。再読み込みを押してください。";
+}
+
+function speakDefault(){
+  const u = new SpeechSynthesisUtterance(sample);
+  u.lang = "en-US";
+  u.rate = 0.95;
+  speechSynthesis.cancel();
+  speechSynthesis.speak(u);
+}
+
+function speakOld(){
+  const u = new SpeechSynthesisUtterance(sample);
+  u.lang = "en-US";
+  u.rate = 0.95;
+  if(oldPick) u.voice = oldPick;
+  speechSynthesis.cancel();
+  speechSynthesis.speak(u);
+}
+
+document.getElementById("playDefault").onclick = speakDefault;
+document.getElementById("playOld").onclick = speakOld;
+document.getElementById("refresh").onclick = render;
+
+render();
+if("speechSynthesis" in window){
+  speechSynthesis.onvoiceschanged = render;
+  setTimeout(render, 500);
+  setTimeout(render, 1500);
+}
+</script>
+</body>
+</html>
